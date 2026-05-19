@@ -1,12 +1,12 @@
 # Digital Watermarking — Sistem Multimedia
 
-Implementasi *invisible digital watermarking* pada foto wajah menggunakan metode **DCT (Discrete Cosine Transform)** dengan teknik **Quantization Index Modulation (QIM)**.
+Implementasi watermarking pada foto wajah saya ini dilakukan dengan menggunakan metode DCT menggunakan teknik QIM.
 
 ---
 
 ## Deskripsi
 
-Watermarking adalah teknik menyisipkan informasi tersembunyi ke dalam media digital (gambar, audio, video) tanpa merusak kualitas visual secara signifikan. Pada tugas ini, watermark berupa **citra biner** (teks "SYAFAQ2112") disisipkan ke dalam foto wajah, kemudian dievaluasi ketahanannya terhadap kompresi JPEG pada berbagai nilai *Quality Factor* (QF).
+Watermarking merupakan teknik menyisipkan informasi ke dalam media digital seperti gambar, audio, atau vidio secara tersembunyi tanpa merusak kualitas gambar/vidio yang mencolok. Watermark yang dipilih untuk tugas ini berupa citra biner teks "SYAFAQ2112" yang disisipkan ke foto wajah saya, yang kemudian di cek dan di evaluasi daya tahan watermark terhadap kompresi JPEG pada berbagai nilai Quality Factor.
 
 ---
 
@@ -15,18 +15,18 @@ Watermarking adalah teknik menyisipkan informasi tersembunyi ke dalam media digi
 ### DCT-QIM Watermarking
 
 **Embedding:**
-1. Konversi gambar RGB → YCbCr, ambil channel **Y** (luminance)
-2. Bagi channel Y menjadi blok-blok **8×8 piksel**
-3. Terapkan **2D-DCT** pada setiap blok
-4. Sisipkan 1 bit watermark per blok menggunakan **QIM**:
+1. Konversi gambar ke RGB → YCbCr, lalu ambil komponen Y (luminance)
+2. Bagi komponen Y menjadi blok-blok pixel 8x8
+3. Lakukan 2D - DCT untuk setiap blok
+4. Sisipkan 1 bit watermark per blok menggunakan QIM:
    - `bit = 0` → kuantisasi ke kelipatan α terdekat
    - `bit = 1` → kuantisasi ke kelipatan (α + α/2) terdekat
-5. Terapkan **IDCT** untuk rekonstruksi gambar
+5. Lakukan IDCT untuk me rekonstruksi gambar
 
 **Ekstraksi (blind — tanpa gambar asli):**
-1. Terapkan DCT pada setiap blok 8×8
+1. Lakukan DCT pada setiap blok 8×8
 2. Hitung jarak koefisien ke grid kuantisasi bit-0 vs bit-1
-3. Pilih bit dengan jarak terkecil
+3. Pilih bit yang jaraknya paling dekat
 
 **Parameter:**
 | Parameter | Nilai | Keterangan |
@@ -123,10 +123,10 @@ python evaluate_qf.py
 
 ### Mengapa QF ≤ 20 menyebabkan kegagalan?
 
-JPEG menggunakan DCT internal yang sama persis dengan watermarking ini. Pada QF rendah (≤ 20), **tabel kuantisasi JPEG sangat agresif** — koefisien DCT mid-frequency dikuantisasi dengan langkah besar (>40), yang menghapus informasi yang disisipkan:
+Pada QF ≤ 20, JPEG menggunakan DCT internal yang sama dengan watermarking ini. Pada QF rendah atau pada kasus ini ≤ 20, **tabel kuantisasi JPEG sangat agresif** — koefisien DCT mid-frequency dikuantisasi dengan langkah besar yaitu >40, yang menghapus informasi yang disisipkan:
 
-- Pada **QF ≥ 30**: Langkah kuantisasi JPEG untuk koefisien posisi `(1,2)` ≤ 40 (sama atau lebih kecil dari α), sehingga informasi watermark masih terpelihara.
-- Pada **QF ≤ 20**: Langkah kuantisasi JPEG > 40, sehingga koefisien yang telah dimodifikasi oleh watermark kembali di-quantize ulang oleh JPEG, menghilangkan informasi bit yang tersimpan.
+- Pada **QF ≥ 30**: Langkah kuantisasi JPEG untuk koefisien posisi `(1,2)` ≤ 40 (sama atau lebih kecil dari α), jadi informasi watermark masih aman dan terjaga.
+- Pada **QF ≤ 20**: Langkah kuantisasi JPEG > 40, sehingga koefisien yang telah dimodifikasi oleh watermark kembali di kuantisasi ulang oleh JPEG, yang menyebebakan informasi bit yang sudah disimpan jadi dihilangkan.
 
 ### Trade-off
 
