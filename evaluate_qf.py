@@ -1,8 +1,3 @@
-"""
-Evaluasi Kinerja Watermark terhadap Kompresi JPEG
-dengan berbagai nilai Quality Factor (QF)
-"""
-
 import numpy as np
 from PIL import Image
 import matplotlib.pyplot as plt
@@ -20,8 +15,7 @@ from watermark import (
 )
 
 
-def compress_to_qf(image_array: np.ndarray, qf: int) -> np.ndarray:
-    """Simpan gambar ke buffer JPEG dengan QF tertentu, lalu baca kembali."""
+def compress_to_qf(image_array, qf):
     img = Image.fromarray(image_array, "RGB")
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=qf)
@@ -29,24 +23,19 @@ def compress_to_qf(image_array: np.ndarray, qf: int) -> np.ndarray:
     return np.array(Image.open(buf).convert("RGB"))
 
 
-def evaluate(watermarked_arr: np.ndarray, watermark: np.ndarray,
-             original_path: str, qf_values: list) -> dict:
+def evaluate(watermarked_arr, watermark, original_path, qf_values):
     results = {}
 
     for qf in qf_values:
         print(f"  QF = {qf:3d} ...", end=" ")
 
-        # Kompresi JPEG
         compressed = compress_to_qf(watermarked_arr, qf)
 
-        # Simpan sementara untuk ekstraksi
         tmp_path = f"images/results/compressed_qf{qf}.jpg"
         Image.fromarray(compressed, "RGB").save(tmp_path, quality=qf)
 
-        # Ekstrak watermark
         extracted = extract_watermark(tmp_path, watermark.shape)
 
-        # Metrik
         ber  = calculate_ber(watermark, extracted)
         nc   = nc_score(watermark, extracted)
         psnr = calculate_psnr(original_path, compressed)
@@ -63,15 +52,14 @@ def evaluate(watermarked_arr: np.ndarray, watermark: np.ndarray,
     return results
 
 
-def plot_results(results: dict, watermark: np.ndarray, qf_values: list):
+def plot_results(results, watermark, qf_values):
     os.makedirs("images/results", exist_ok=True)
 
-    qfs  = sorted(results.keys())
-    bers = [results[q]["ber"]  for q in qfs]
-    ncs  = [results[q]["nc"]   for q in qfs]
-    psnrs= [results[q]["psnr"] for q in qfs]
+    qfs   = sorted(results.keys())
+    bers  = [results[q]["ber"]  for q in qfs]
+    ncs   = [results[q]["nc"]   for q in qfs]
+    psnrs = [results[q]["psnr"] for q in qfs]
 
-    # --- Plot 1: BER & NC vs QF ---
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
     fig.suptitle("Evaluasi Watermark terhadap Kompresi JPEG", fontsize=14, fontweight="bold")
 
@@ -84,7 +72,7 @@ def plot_results(results: dict, watermark: np.ndarray, qf_values: list):
     ax1.set_xticks(qfs)
     ax1.legend()
     ax1.grid(True, alpha=0.3)
-    ax1.invert_xaxis()  # QF rendah = kompresi tinggi
+    ax1.invert_xaxis()
 
     ax2 = axes[1]
     ax2.plot(qfs, ncs, "s-", color="steelblue", linewidth=2, markersize=6, label="NC")
@@ -103,7 +91,6 @@ def plot_results(results: dict, watermark: np.ndarray, qf_values: list):
     plt.close()
     print("  Tersimpan: images/results/ber_nc_vs_qf.png")
 
-    # --- Plot 2: PSNR vs QF ---
     fig, ax = plt.subplots(figsize=(8, 4))
     ax.plot(qfs, psnrs, "^-", color="seagreen", linewidth=2, markersize=6)
     ax.set_xlabel("Quality Factor (QF)")
@@ -117,9 +104,8 @@ def plot_results(results: dict, watermark: np.ndarray, qf_values: list):
     plt.close()
     print("  Tersimpan: images/results/psnr_vs_qf.png")
 
-    # --- Plot 3: Visual ekstraksi watermark per QF ---
     selected_qfs = [q for q in [90, 70, 50, 30, 20, 10] if q in results]
-    n = len(selected_qfs) + 1  # +1 untuk watermark asli
+    n = len(selected_qfs) + 1
     fig = plt.figure(figsize=(3 * n, 4))
     gs = gridspec.GridSpec(1, n)
 
@@ -143,7 +129,6 @@ def plot_results(results: dict, watermark: np.ndarray, qf_values: list):
     plt.close()
     print("  Tersimpan: images/results/extracted_watermarks.png")
 
-    # --- Plot 4: Gambar terkompresi pada QF rendah vs tinggi ---
     fig, axes = plt.subplots(1, 3, figsize=(12, 5))
     original = np.array(Image.open("images/original.jpg").convert("RGB"))
     axes[0].imshow(original)
@@ -167,7 +152,7 @@ def plot_results(results: dict, watermark: np.ndarray, qf_values: list):
     print("  Tersimpan: images/results/compression_comparison.png")
 
 
-def print_summary_table(results: dict):
+def print_summary_table(results):
     qfs = sorted(results.keys(), reverse=True)
     print("\n" + "=" * 60)
     print(f"{'QF':>5} | {'BER':>8} | {'NC':>8} | {'PSNR (dB)':>10} | Status")
@@ -175,7 +160,6 @@ def print_summary_table(results: dict):
     for qf in qfs:
         r = results[qf]
         ber, nc, psnr = r["ber"], r["nc"], r["psnr"]
-        # Watermark dianggap tidak bisa diekstrak jika BER > 0.3 atau NC < 0.5
         status = "✓ Terekstrak" if ber <= 0.3 and nc >= 0.5 else "✗ Gagal"
         print(f"{qf:>5} | {ber:>8.4f} | {nc:>8.4f} | {psnr:>10.2f} | {status}")
     print("=" * 60)
@@ -190,26 +174,20 @@ if __name__ == "__main__":
     print("  Evaluasi Watermark DCT - Kompresi JPEG")
     print("=" * 50)
 
-    # Buat watermark
     print("\n[1] Membuat watermark...")
     wm = create_binary_watermark("SYAFAQ2112", width=128, height=32)
 
-    # Embed watermark
     print("[2] Embedding watermark...")
     watermarked_arr = embed_watermark("images/original.jpg", wm)
 
-    # Evaluasi setiap QF
     print(f"\n[3] Evaluasi pada {len(QF_VALUES)} nilai QF...")
     results = evaluate(watermarked_arr, wm, "images/original.jpg", QF_VALUES)
 
-    # Tampilkan tabel ringkasan
     print_summary_table(results)
 
-    # Buat plot
     print("\n[4] Membuat visualisasi...")
     plot_results(results, wm, QF_VALUES)
 
-    # Simpan watermark hasil ekstraksi per QF
     for qf in QF_VALUES:
         ext = results[qf]["extracted"]
         Image.fromarray(ext * 255, "L").save(f"images/results/extracted_qf{qf}.png")
