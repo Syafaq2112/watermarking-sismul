@@ -193,3 +193,4 @@ if __name__ == "__main__":
         Image.fromarray(ext * 255, "L").save(f"images/results/extracted_qf{qf}.png")
 
     print("\nEvaluasi selesai! Semua hasil tersimpan di images/results/")
+
