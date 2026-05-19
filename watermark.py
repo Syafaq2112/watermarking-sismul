@@ -163,3 +163,4 @@ if __name__ == "__main__":
 
     Image.fromarray(extracted * 255, "L").save("watermarks/extracted_no_compression.png")
     print("\nSelesai. Jalankan evaluate_qf.py untuk evaluasi JPEG.")
+
